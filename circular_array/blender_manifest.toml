@@ -1,0 +1,18 @@
+schema_version = "1.0.0"
+id = "circular_array"
+version = "2.0.0"
+name = "Circular Array"
+tagline = "Build layered rings, spirals and repeating motifs on curves"
+maintainer = "Gunduzhan Gunduz"
+type = "add-on"
+website = "https://github.com/gunduzhan/circular-array"
+tags = ["Modeling", "Object", "Geometry Nodes"]
+blender_version_min = "4.5.0"
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2024-2026 Gunduzhan Gunduz"]
+
+[permissions]
+files = "Import and export user-selected pattern presets"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc", ".*", "*.zip"]
