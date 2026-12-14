@@ -1,0 +1,50 @@
+name: Blender
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["4.5.17", "5.0.1", "5.1.2", "5.2.5", "5.3.0"]
+    env:
+      VERSION: ${{ matrix.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install test runner and verify Blender
+        run: |
+          python -m pip install ruff==0.14.10
+          ruff check circular_array tools tests
+          ruff format --check --line-length 106 circular_array tools tests
+          python tests/legacy.py
+          cd "$RUNNER_TEMP"
+          dir="https://download.blender.org/release/Blender${VERSION%.*}"
+          name="blender-$VERSION-linux-x64"
+          curl -fsSL --retry 3 "$dir/$name.tar.xz" -o "$name.tar.xz"
+          curl -fsSL "$dir/blender-$VERSION.sha256" | grep -F "$name.tar.xz" | sha256sum -c -
+          tar -xf "$name.tar.xz"
+          echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
+      - name: Verify geometry and persistence
+        run: blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tests/integration.py
+      - name: Build and validate a clean install
+        run: |
+          mkdir -p dist
+          blender -b --factory-startup --command extension build --source-dir circular_array --output-dir dist
+          blender -b --factory-startup --command extension validate dist/*.zip
+          blender -b --factory-startup --command extension install-file -r user_default -e "$PWD"/dist/*.zip
+          blender -b --disable-autoexec --python-exit-code 1 -P tests/integration.py -- bl_ext.user_default.circular_array
+          cd dist
+          sha256sum *.zip > SHA256SUMS
+      - name: Verify GLB sharing
+        if: matrix.version == '5.3.0'
+        run: blender -b --factory-startup --python-exit-code 1 -P tests/export.py
+      - uses: actions/upload-artifact@v4
+        if: matrix.version == '5.3.0'
+        with:
+          name: circular-array
+          path: dist/
