@@ -23,10 +23,15 @@ jobs:
           ruff format --check --line-length 106 circular_array tools tests
           python tests/legacy.py
           cd "$RUNNER_TEMP"
-          dir="https://download.blender.org/release/Blender${VERSION%.*}"
           name="blender-$VERSION-linux-x64"
-          curl -fsSL --retry 3 "$dir/$name.tar.xz" -o "$name.tar.xz"
-          curl -fsSL "$dir/blender-$VERSION.sha256" | grep -F "$name.tar.xz" | sha256sum -c -
+          # Pinned against download.blender.org/release/BlenderX.Y/blender-X.Y.Z.sha256
+          grep -F "  $name.tar.xz" "$GITHUB_WORKSPACE/.github/blender.sha256" > expected.sha256
+          for base in https://download.blender.org https://mirrors.dotsrc.org/blender https://ftp.halifax.rwth-aachen.de/blender; do
+            if curl -fsSL --max-time 180 --retry 1 "$base/release/Blender${VERSION%.*}/$name.tar.xz" -o "$name.tar.xz" && sha256sum -c expected.sha256; then
+              break
+            fi
+          done
+          sha256sum -c expected.sha256
           tar -xf "$name.tar.xz"
           echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
       - name: Verify geometry and persistence
