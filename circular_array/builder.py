@@ -1,4 +1,5 @@
 """Construct a versioned native modifier, without timers or Python drivers."""
+
 import bpy
 from .compat import SCHEMA, write
 from .graph import Graph
@@ -28,15 +29,24 @@ def sources(g, base, rand):
         sums.append(total)
     chance = rand(8)
     target = g.mul(total, chance)
-    weighted = 0
-    for i in range(7, 0, -1):
-        weighted = g.choose(g.lt(target, sums[i-1]), weighted, i) if i == 7 else g.choose(
-            g.lt(target, sums[i-1]), 0, g.maximum(i, weighted))
+    # Choose the first cumulative weight greater than the draw.
+    weighted = 7
+    for i in reversed(range(7)):
+        weighted = g.choose(g.lt(target, sums[i]), i, weighted)
     index = g.out("GeometryNodeInputIndex")
-    pick = g.pick(mode, [g.mod(index, p["slots"]), g.mod(index, g.minimum(p["slots"], 2)),
-                         g.floor(g.mul(p["slots"], chance)), g.choose(total, weighted, 0), 0])
-    collection = g.choose(g.eq(mode, 4), g.combine([g.combine(group)], True),
-                          g.combine(items, True), "GEOMETRY")
+    pick = g.pick(
+        mode,
+        [
+            g.mod(index, p["slots"]),
+            g.mod(index, g.minimum(p["slots"], 2)),
+            g.floor(g.mul(p["slots"], chance)),
+            g.choose(total, weighted, 0),
+            0,
+        ],
+    )
+    collection = g.choose(
+        g.eq(mode, 4), g.combine([g.combine(group)], True), g.combine(items, True), "GEOMETRY"
+    )
     return collection, pick
 
 
@@ -45,12 +55,14 @@ def gizmos(g, base):
     _, _, _, plane, center, _, r, _ = base
     up, right = g.rotate(Z, plane), g.rotate(X, plane)
     parts = [
-        g.out("GeometryNodeGizmoLinear", p["radius"], center, right),
+        g.choose(
+            p["anchor"], None, g.out("GeometryNodeGizmoLinear", p["radius"], center, right), "GEOMETRY"
+        ),
         g.out("GeometryNodeGizmoDial", p["start"], center, up, False, r),
         g.out("GeometryNodeGizmoLinear", p["height"], center, up),
         g.out("GeometryNodeGizmoTransform", g.out("FunctionNodeCombineTransform", p["offset"]), center),
     ]
-    dial = g.out("GeometryNodeGizmoDial", p["sweep"], center, up, False, g.mul(.8, r))
+    dial = g.out("GeometryNodeGizmoDial", p["sweep"], center, up, False, g.mul(0.8, r))
     parts.append(g.choose(g.eq(p["pattern"], 1), dial, None, "GEOMETRY"))
     return g.choose(g.mul(p["gizmos"], g.lt(p["pattern"], 5)), g.combine(parts), None, "GEOMETRY")
 
@@ -60,24 +72,33 @@ def populate(g):
     index = g.out("GeometryNodeInputIndex")
 
     def rand(channel, vector=False):
-        return g.out("FunctionNodeRandomValue", 0, 1, index, g.add(p["seed"], 997*channel),
-                     data_type="FLOAT_VECTOR" if vector else "FLOAT")
+        return g.out(
+            "FunctionNodeRandomValue",
+            0,
+            1,
+            index,
+            g.add(p["seed"], 997 * channel),
+            data_type="FLOAT_VECTOR" if vector else "FLOAT",
+        )
 
     def jitter(key, channel, vector=False):
         amplitude = g.mul(p["random"], p[key])
         if vector:
-            return g.scale(g.minus(rand(channel, True), .5), g.mul(2, amplitude))
+            return g.scale(g.minus(rand(channel, True), 0.5), g.mul(2, amplitude))
         return g.mul(g.sub(g.mul(2, rand(channel)), 1), amplitude)
 
     base = frame(g)
     host, basis, inv, *_ = base
     points, aim, ring, valid, i = distribution(g, base, jitter)
     pool, pick = sources(g, base, rand)
-    scale = g.maximum(.001, g.add(p["scale"], g.mul(ring, p["growth"])))
-    variation = g.choose(p["uniform"], jitter("scale_jitter", 4),
-                         jitter("scale_jitter", 5, True), "VECTOR")
+    scale = g.maximum(0.001, g.add(p["scale"], g.mul(ring, p["growth"])))
+    variation = g.choose(
+        p["uniform"], jitter("scale_jitter", 4), jitter("scale_jitter", 5, True), "VECTOR"
+    )
     scale = g.scale(g.plus(variation, 1), scale)
-    rot = g.euler(g.plus(g.plus(p["rotation"], g.scale(p["twist"], i)), jitter("rotation_jitter", 6, True)))
+    rot = g.euler(
+        g.plus(g.plus(p["rotation"], g.scale(p["twist"], i)), jitter("rotation_jitter", 6, True))
+    )
     rot = g.compose(g.compose(host["Rotation"], inv), rot)
     rot = g.compose(rot, aim)
     keep = g.sub(1, g.lt(rand(7), g.mul(p["random"], p["skip"])))
@@ -101,15 +122,19 @@ def build():
 
 
 def attach(obj, extra=()):
-    tree = next((t for t in bpy.data.node_groups if t.get("ca_schema") == SCHEMA
-                 and t.library is None), None) or build()
+    tree = (
+        next(
+            (t for t in bpy.data.node_groups if t.get("ca_schema") == SCHEMA and t.library is None), None
+        )
+        or build()
+    )
     mod = obj.modifiers.new("Circular Array", "NODES")
     try:
         mod.node_group = tree
         mod.show_expanded = False
         for i, source in enumerate(extra[:7], 1):
             write(mod, f"source{i}", source)
-        write(mod, "slots", min(8, 1+len(extra)))
+        write(mod, "slots", min(8, 1 + len(extra)))
         return mod
     except Exception:
         obj.modifiers.remove(mod)

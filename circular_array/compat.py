@@ -1,12 +1,14 @@
 """Isolate the Blender 5.2 modifier RNA transition."""
+
 import bpy
 
 SCHEMA = "circular_array_v2_1"
 
 
 def is_array(mod):
-    return (mod.type == "NODES" and mod.node_group is not None
-            and mod.node_group.get("ca_schema") == SCHEMA)
+    return (
+        mod.type == "NODES" and mod.node_group is not None and mod.node_group.get("ca_schema") == SCHEMA
+    )
 
 
 def current(obj):

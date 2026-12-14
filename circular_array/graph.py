@@ -1,4 +1,5 @@
 """Small helpers for constructing a self-contained, editable Geometry Nodes tree."""
+
 from collections import defaultdict
 import bpy
 from .parameters import SPECS, CHOICES
@@ -13,13 +14,13 @@ class Graph:
         ids = {}
         for key, (label, kind, value, *limits) in SPECS.items():
             base = {"Angle": "Float", "Distance": "Float", "Euler": "Vector"}.get(kind, kind)
-            s = tree.interface.new_socket(name=label, in_out="INPUT", socket_type="NodeSocket"+base)
+            s = tree.interface.new_socket(name=label, in_out="INPUT", socket_type="NodeSocket" + base)
             if kind in ("Angle", "Distance", "Euler"):
                 s.subtype = kind.upper()
             if hasattr(s, "force_non_field"):
                 s.force_non_field = True
             if key in CHOICES:
-                limits = [0, len(CHOICES[key])-1]
+                limits = [0, len(CHOICES[key]) - 1]
                 s.description = ", ".join(f"{i} = {name}" for i, name in enumerate(CHOICES[key]))
             if limits:
                 s.min_value, s.max_value = limits
@@ -35,15 +36,15 @@ class Graph:
         if isinstance(value, bpy.types.NodeSocket):
             self.tree.links.new(value, socket)
         elif value is not None:
-            if socket.type == 'VECTOR' and isinstance(value, (float, int)):
-                value = (value,)*3
+            if socket.type == "VECTOR" and isinstance(value, (float, int)):
+                value = (value,) * 3
             socket.default_value = value
 
     def node(self, name, *args, **settings):
         n = self.tree.nodes.new(name)
         for key, value in settings.items():
             setattr(n, key, value)
-        sockets = [s for s in n.inputs if s.enabled and s.type != 'MENU']
+        sockets = [s for s in n.inputs if s.enabled and s.type != "MENU"]
         for s, value in zip(sockets, args):
             self.connect(s, value)
         return n
@@ -54,25 +55,62 @@ class Graph:
     def math(self, op, *args):
         return self.out("ShaderNodeMath", *args, operation=op)
 
-    def add(self, a, b): return self.math("ADD", a, b)
-    def sub(self, a, b): return self.math("SUBTRACT", a, b)
-    def mul(self, a, b): return self.math("MULTIPLY", a, b)
-    def div(self, a, b): return self.math("DIVIDE", a, b)
-    def eq(self, a, b): return self.math("COMPARE", a, b, .001)
-    def lt(self, a, b): return self.math("LESS_THAN", a, b)
-    def mod(self, a, b): return self.math("FLOORED_MODULO", a, b)
-    def floor(self, a): return self.math("FLOOR", a)
-    def maximum(self, a, b): return self.math("MAXIMUM", a, b)
-    def minimum(self, a, b): return self.math("MINIMUM", a, b)
-    def xyz(self, x, y, z): return self.out("ShaderNodeCombineXYZ", x, y, z)
-    def vec(self, op, a, *args): return self.out("ShaderNodeVectorMath", a, *args, operation=op)
-    def plus(self, a, b): return self.vec("ADD", a, b)
-    def minus(self, a, b): return self.vec("SUBTRACT", a, b)
-    def scale(self, a, b): return self.vec("SCALE", a, b)
-    def rotate(self, a, rot): return self.out("FunctionNodeRotateVector", a, rot)
-    def euler(self, vec): return self.out("FunctionNodeEulerToRotation", vec)
-    def compose(self, first, second): return self.out("FunctionNodeRotateRotation", first, second)
-    def inverse(self, rot): return self.out("FunctionNodeInvertRotation", rot)
+    def add(self, a, b):
+        return self.math("ADD", a, b)
+
+    def sub(self, a, b):
+        return self.math("SUBTRACT", a, b)
+
+    def mul(self, a, b):
+        return self.math("MULTIPLY", a, b)
+
+    def div(self, a, b):
+        return self.math("DIVIDE", a, b)
+
+    def eq(self, a, b):
+        return self.math("COMPARE", a, b, 0.001)
+
+    def lt(self, a, b):
+        return self.math("LESS_THAN", a, b)
+
+    def mod(self, a, b):
+        return self.math("FLOORED_MODULO", a, b)
+
+    def floor(self, a):
+        return self.math("FLOOR", a)
+
+    def maximum(self, a, b):
+        return self.math("MAXIMUM", a, b)
+
+    def minimum(self, a, b):
+        return self.math("MINIMUM", a, b)
+
+    def xyz(self, x, y, z):
+        return self.out("ShaderNodeCombineXYZ", x, y, z)
+
+    def vec(self, op, a, *args):
+        return self.out("ShaderNodeVectorMath", a, *args, operation=op)
+
+    def plus(self, a, b):
+        return self.vec("ADD", a, b)
+
+    def minus(self, a, b):
+        return self.vec("SUBTRACT", a, b)
+
+    def scale(self, a, b):
+        return self.vec("SCALE", a, b)
+
+    def rotate(self, a, rot):
+        return self.out("FunctionNodeRotateVector", a, rot)
+
+    def euler(self, vec):
+        return self.out("FunctionNodeEulerToRotation", vec)
+
+    def compose(self, first, second):
+        return self.out("FunctionNodeRotateRotation", first, second)
+
+    def inverse(self, rot):
+        return self.out("FunctionNodeInvertRotation", rot)
 
     def choose(self, test, yes, no, kind="FLOAT"):
         return self.out("GeometryNodeSwitch", test, no, yes, input_type=kind)
@@ -99,9 +137,9 @@ class Graph:
         for n in self.tree.nodes:
             depths[n] = 0
         for link in self.tree.links:
-            depths[link.to_node] = max(depths[link.to_node], depths[link.from_node]+1)
+            depths[link.to_node] = max(depths[link.to_node], depths[link.from_node] + 1)
         for n, depth in depths.items():
             n.hide = n.type in {"MATH", "VECT_MATH", "SWITCH", "COMBXYZ", "SEPXYZ"}
             n.location = (depth * 230, -rows[depth])
-            rows[depth] += 65 if n.hide else 180 + 26 * (len(n.inputs)+len(n.outputs))
+            rows[depth] += 65 if n.hide else 180 + 26 * (len(n.inputs) + len(n.outputs))
             n.select = False
