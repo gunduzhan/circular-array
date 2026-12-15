@@ -4,7 +4,7 @@
 
 Build layered rings, spiral staircases and repeating patterns along curves in Blender.
 
-**[Download v2.0.0](https://github.com/gunduzhan/circular-array/releases/download/v2.0.0/circular_array-2.0.0.zip)** · [Example scenes](https://github.com/gunduzhan/circular-array/releases/download/v2.0.0/circular_array-examples-5.3.zip) · [Guide](docs/guide.md) · [Türkçe](docs/README.tr.md)
+**[Download v2.0.1](https://github.com/gunduzhan/circular-array/releases/download/v2.0.1/circular_array-2.0.1.zip)** · [Example scenes](https://github.com/gunduzhan/circular-array/releases/download/v2.0.1/circular_array-examples-5.3.zip) · [Guide](docs/guide.md) · [Türkçe](docs/README.tr.md)
 
 <a href="examples/rosette.blend"><img width="49%" src="images/rosette.gif" alt="Faceted teal, gold and vermilion petals expanding from three rings to six"></a>
 <a href="examples/staircase.blend"><img width="49%" src="images/staircase.gif" alt="Helical staircase rising around a central column"></a>

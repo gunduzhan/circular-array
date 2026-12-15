@@ -1,3 +1,9 @@
+# Circular Array 2.0.1
+
+The center gizmo now shows only the X, Y and Z move handles. The radius, height, start angle and arc sweep controls are unchanged.
+
+Install **circular_array-2.0.1.zip** and reopen your scene. The extension updates the default center handles in local 2.0.0 node groups in memory. Save the file to keep the change when sharing it without the extension. Linked libraries and custom axis selections are left alone.
+
 # Circular Array 2.0.0
 
 Released 15 December 2026 for Blender 4.5 LTS through 5.3.

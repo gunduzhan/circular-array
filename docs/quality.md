@@ -26,7 +26,7 @@ blender -b --factory-startup --python-exit-code 1 -P tests/export.py
 blender -b --factory-startup --python-exit-code 1 -P tools/benchmark.py
 mkdir -p dist
 blender -b --factory-startup --command extension build --source-dir circular_array --output-dir dist
-blender -b --factory-startup --command extension validate dist/circular_array-2.0.0.zip
+blender -b --factory-startup --command extension validate dist/circular_array-2.0.1.zip
 ```
 
 The integration suite uses disposable factory scenes. It checks distributions, counts, transformations, curve handling, presets, duplicate isolation, source order, linked and unique mesh data, UVs, scene safety and reload. The GLB test checks six nodes sharing one mesh, vertex texture coordinates, material assignment and translations. It does not exercise an external game engine.

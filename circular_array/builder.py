@@ -1,9 +1,51 @@
-"""Construct a versioned native modifier, without timers or Python drivers."""
+"""Construct a versioned native modifier and maintain its viewport controls."""
 
 import bpy
 from .compat import SCHEMA, write
 from .graph import Graph
 from .distribution import frame, distribution, X, Z
+
+
+def move_only(node):
+    # Center Offset is a translation. The two angle dials have separate inputs.
+    node.use_rotation_x = node.use_rotation_y = node.use_rotation_z = False
+    node.use_scale_x = node.use_scale_y = node.use_scale_z = False
+
+
+@bpy.app.handlers.persistent
+def update_center_gizmos(_file=None):
+    """Patch only the original offset-only wiring in local 2.0.0 groups."""
+    for tree in bpy.data.node_groups:
+        if (
+            tree.library
+            or not tree.is_editable
+            or tree.get("ca_schema") != SCHEMA
+            or tree.get("ca_move_only")
+        ):
+            continue
+        handles = [n for n in tree.nodes if n.bl_idname == "GeometryNodeGizmoTransform"]
+        if len(handles) != 1:
+            continue
+        handle = handles[0]
+        if not handle.inputs["Value"].is_linked or handle.inputs["Rotation"].is_linked:
+            continue
+        combine = handle.inputs["Value"].links[0].from_node
+        if combine.bl_idname != "FunctionNodeCombineTransform":
+            continue
+        if combine.inputs["Rotation"].is_linked or combine.inputs["Scale"].is_linked:
+            continue
+        links = combine.inputs["Translation"].links
+        if not links or links[0].from_node.bl_idname != "NodeGroupInput":
+            continue
+        if links[0].from_socket.identifier != tree.get("ca_inputs", {}).get("offset"):
+            continue
+        if all(
+            getattr(handle, f"use_{kind}_{axis}")
+            for kind in ("translation", "rotation", "scale")
+            for axis in "xyz"
+        ):
+            move_only(handle)
+            tree["ca_move_only"] = True
 
 
 def sources(g, base, rand):
@@ -54,13 +96,17 @@ def gizmos(g, base):
     p = g.p
     _, _, _, plane, center, _, r, _ = base
     up, right = g.rotate(Z, plane), g.rotate(X, plane)
+    handle = g.node(
+        "GeometryNodeGizmoTransform", g.out("FunctionNodeCombineTransform", p["offset"]), center
+    )
+    move_only(handle)
     parts = [
         g.choose(
             p["anchor"], None, g.out("GeometryNodeGizmoLinear", p["radius"], center, right), "GEOMETRY"
         ),
         g.out("GeometryNodeGizmoDial", p["start"], center, up, False, r),
         g.out("GeometryNodeGizmoLinear", p["height"], center, up),
-        g.out("GeometryNodeGizmoTransform", g.out("FunctionNodeCombineTransform", p["offset"]), center),
+        handle.outputs[0],
     ]
     dial = g.out("GeometryNodeGizmoDial", p["sweep"], center, up, False, g.mul(0.8, r))
     parts.append(g.choose(g.eq(p["pattern"], 1), dial, None, "GEOMETRY"))
@@ -115,6 +161,7 @@ def build():
     try:
         populate(Graph(tree))
         tree["ca_schema"] = SCHEMA
+        tree["ca_move_only"] = True
         return tree
     except Exception:
         bpy.data.node_groups.remove(tree)

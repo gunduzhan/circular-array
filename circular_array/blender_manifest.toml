@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "circular_array"
-version = "2.0.0"
+version = "2.0.1"
 name = "Circular Array"
 tagline = "Build layered rings, spirals and repeating motifs on curves"
 maintainer = "Gunduzhan Gunduz"

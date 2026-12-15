@@ -5,7 +5,7 @@
 ## Kurulum
 
 1. Blender 4.5 LTS veya 5.x kullanın. Varsa eski eklentiyi devre dışı bırakın.
-2. Sürüm sayfasından **circular_array-2.0.0.zip** dosyasını indirin. Arşivi açmayın.
+2. Sürüm sayfasından **circular_array-2.0.1.zip** dosyasını indirin. Arşivi açmayın.
 3. **Edit → Preferences → Add-ons → Install from Disk** üzerinden ZIP'i seçip eklentiyi etkinleştirin.
 4. Nesne modunda bir mesh seçin. **F3 → Circular Array** ile oluşturun. **N → Circular Array** panelinden düzenleyin.
 

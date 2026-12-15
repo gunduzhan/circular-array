@@ -34,6 +34,38 @@ assert len(bpy.data.node_groups) == 1
 original = host.matrix_world.copy()
 
 
+def check_center(tree):
+    handles = [n for n in tree.nodes if n.bl_idname == "GeometryNodeGizmoTransform"]
+    assert len(handles) == 1
+    handle = handles[0]
+    for axis in "xyz":
+        assert getattr(handle, f"use_translation_{axis}")
+        assert not getattr(handle, f"use_rotation_{axis}")
+        assert not getattr(handle, f"use_scale_{axis}")
+    for kind, keys in (("Dial", ("start", "sweep")), ("Linear", ("radius", "height"))):
+        ids = {
+            n.inputs["Value"].links[0].from_socket.identifier
+            for n in tree.nodes
+            if n.bl_idname == "GeometryNodeGizmo" + kind
+        }
+        assert ids == {tree["ca_inputs"][key] for key in keys}
+    return handle
+
+
+handle = check_center(mod.node_group)
+# Reproduce the 2.0.0 defaults, preserving any custom axis selection.
+del mod.node_group["ca_move_only"]
+for axis in "xyz":
+    setattr(handle, f"use_rotation_{axis}", True)
+    setattr(handle, f"use_scale_{axis}", True)
+handle.use_scale_z = False
+ca.update_center_gizmos()
+assert handle.use_rotation_x and not handle.use_scale_z
+handle.use_scale_z = True
+ca.update_center_gizmos()
+check_center(mod.node_group)
+
+
 def set_values(**values):
     for key, v in values.items():
         write(mod, key, v)
@@ -175,11 +207,14 @@ if "--" in sys.argv:
     addon_utils.disable(ca.__name__, default_set=True)
 else:
     ca.unregister()
+assert ca.update_center_gizmos not in bpy.app.handlers.load_post
+assert not bpy.app.timers.is_registered(ca.update_center_gizmos)
 with tempfile.TemporaryDirectory() as folder:
     filepath = str(Path(folder) / "roundtrip.blend")
     bpy.ops.wm.save_as_mainfile(filepath=filepath)
     bpy.ops.wm.open_mainfile(filepath=filepath)
     src = bpy.data.objects["Cube"]
+    check_center(kit.current(src).node_group)
     assert len(src.evaluated_get(ctx.evaluated_depsgraph_get()).data.vertices) == 24
     assert bpy.data.objects["Unrelated"].parent == src
 print("PASS Circular Array", bpy.app.version_string)
