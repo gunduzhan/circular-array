@@ -39,4 +39,4 @@ Open a scene in Blender 5.3 and press **Space** to play the animation. Jump to f
 2. In Object Mode, select a mesh and press **F3 → Circular Array**.
 3. Open **N → Circular Array**. Try the **Flower** preset and adjust **Layers → Angle Step**.
 
-Created by **Gunduzhan Gunduz** · [Release notes](CHANGELOG.md) · [Benchmarks](docs/quality.md) · [License](LICENSE)
+[Release notes](CHANGELOG.md) · [Benchmarks](docs/quality.md) · [License](LICENSE)
